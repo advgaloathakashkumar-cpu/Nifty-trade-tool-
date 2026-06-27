@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIFTY AI Options Analyzer v5.0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+:root{
+  --bg:#060910;--s1:#0d1117;--s2:#161d2e;--s3:#1e2a3d;
+  --border:#1f2d45;--border2:#2a3f5f;
+  --green:#00e5a0;--red:#ff4560;--blue:#3b82f6;--orange:#f59e0b;
+  --purple:#a78bfa;--cyan:#22d3ee;
+  --text:#e2e8f0;--muted:#64748b;--dim:#94a3b8;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+/* HEADER */
+header{
+  background:linear-gradient(135deg,#060910 0%,#0d1117 100%);
+  border-bottom:1px solid var(--border);
+  padding:14px 18px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  backdrop-filter:blur(12px);
+}
+.logo-wrap{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,#00e5a0,#3b82f6);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.logo-text{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--text);letter-spacing:.5px;}
+.logo-text span{color:var(--green);}
+.hdr-right{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--green);font-family:'JetBrains Mono',monospace;}
+.live-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.3;transform:scale(.7);}}
+
+/* MAIN */
+.main{padding:14px;display:flex;flex-direction:column;gap:12px;max-width:480px;margin:0 auto;}
+
+/* TABS */
+.tabs{display:flex;gap:4px;background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:4px;}
+.tab{flex:1;padding:9px 4px;text-align:center;font-size:11px;font-weight:600;border-radius:9px;cursor:pointer;color:var(--muted);transition:all .2s;letter-spacing:.3px;position:relative;}
+.tab.active{background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;box-shadow:0 2px 10px rgba(59,130,246,.35);}
+.tab .dot{position:absolute;top:5px;right:8px;width:6px;height:6px;background:var(--green);border-radius:50%;display:none;animation:pulse 1.5s infinite;}
+.tab .dot.on{display:block;}
+.tab-pane{display:none;flex-direction:column;gap:12px;}
+.tab-pane.active{display:flex;}
+
+/* CARDS */
+.card{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:14px;}
+.label{font-size:9px;font-weight:700;letter-spacing:1.8px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+
+/* UPLOAD ZONE */
+.upload-zone{
+  border:2px dashed var(--border2);border-radius:12px;
+  padding:28px 16px;text-align:center;cursor:pointer;
+  transition:all .25s;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,rgba(59,130,246,.03),rgba(0,229,160,.03));
+}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:rgba(59,130,246,.07);}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.uz-icon{font-size:36px;margin-bottom:8px;display:block;}
+.uz-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.uz-sub{font-size:11px;color:var(--muted);line-height:1.5;}
+.uz-types{display:flex;justify-content:center;gap:6px;margin-top:10px;}
+.uz-type{padding:3px 8px;background:var(--s3);border:1px solid var(--border);border-radius:4px;font-size:10px;color:var(--dim);font-family:'JetBrains Mono',monospace;}
+
+/* PREVIEW */
+.preview-wrap{display:none;position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--border2);}
+.preview-wrap img{width:100%;display:block;max-height:240px;object-fit:cover;}
+.preview-overlay{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(6,9,16,.95),transparent);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;}
+.preview-name{font-size:11px;color:var(--dim);font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;}
+.remove-btn{background:rgba(255,69,96,.2);border:1px solid rgba(255,69,96,.4);color:var(--red);font-size:10px;padding:3px 9px;border-radius:5px;cursor:pointer;font-weight:600;}
+
+/* OPTION SELECTOR */
+.opt-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.opt-chip{background:var(--s3);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;cursor:pointer;transition:all .2s;}
+.opt-chip.active.call{border-color:var(--green);background:rgba(0,229,160,.1);}
+.opt-chip.active.put{border-color:var(--red);background:rgba(255,69,96,.1);}
+.opt-chip-label{font-size:10px;color:var(--muted);margin-bottom:3px;}
+.opt-chip-val{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;}
+.opt-chip.active.call .opt-chip-val{color:var(--green);}
+.opt-chip.active.put .opt-chip-val{color:var(--red);}
+
+/* INPUT GRID */
+.ig2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ig{display:flex;flex-direction:column;gap:4px;}
+.ig label{font-size:10px;color:var(--muted);letter-spacing:.3px;}
+.ig input,.ig select{background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;width:100%;transition:border-color .2s;}
+.ig input:focus,.ig select:focus{border-color:var(--blue);}
+.full{grid-column:1/-1;}
+
+/* ANALYZE BUTTON */
+.analyze-btn{
+  width:100%;padding:13px;border:none;border-radius:10px;
+  background:linear-gradient(135deg,#1d4ed8,#3b82f6);
+  color:#fff;font-family:'Inter',sans-serif;font-size:14px;font-weight:700;
+  cursor:pointer;letter-spacing:.3px;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.analyze-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(59,130,246,.4);}
+.analyze-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.analyze-btn .btn-icon{font-size:16px;}
+
+/* LOADING */
+.loading-card{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:24px 16px;text-align:center;display:none;}
+.loading-card.show{display:block;}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:13px;color:var(--dim);line-height:1.6;}
+.loading-steps{display:flex;flex-direction:column;gap:6px;margin-top:12px;text-align:left;}
+.lstep{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;transition:color .3s;}
+.lstep.done{color:var(--green);}
+.lstep.active{color:var(--cyan);}
+.lstep-ico{width:16px;text-align:center;}
+
+/* AI RESULT */
+.ai-result{display:none;flex-direction:column;gap:10px;}
+.ai-result.show{display:flex;animation:fadeUp .4s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+/* SIGNAL BANNER */
+.sig-banner{border-radius:12px;overflow:hidden;}
+.sig-top{padding:16px;display:flex;align-items:center;justify-content:space-between;}
+.sig-top.buy{background:linear-gradient(135deg,#022c1a,#053d25);border-bottom:2px solid var(--green);}
+.sig-top.sell{background:linear-gradient(135deg,#2d0a14,#450d1e);border-bottom:2px solid var(--red);}
+.sig-top.wait{background:linear-gradient(135deg,#1c1507,#2a2010);border-bottom:2px solid var(--orange);}
+.sig-main{display:flex;flex-direction:column;gap:4px;}
+.sig-action{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;letter-spacing:3px;}
+.sig-action.buy{color:var(--green);}
+.sig-action.sell{color:var(--red);}
+.sig-action.wait{color:var(--orange);}
+.sig-option{font-size:12px;color:var(--dim);}
+.sig-conf{display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+.conf-ring{position:relative;width:48px;height:48px;}
+.conf-ring svg{transform:rotate(-90deg);}
+.conf-ring-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;}
+.sig-body{padding:14px;background:var(--s2);}
+.sig-reason{font-size:12px;color:var(--dim);line-height:1.7;margin-bottom:12px;}
+
+/* PATTERN CHIPS */
+.pattern-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;}
+.pc{padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.4px;}
+.pc-bull{background:rgba(0,229,160,.12);color:var(--green);border:1px solid rgba(0,229,160,.25);}
+.pc-bear{background:rgba(255,69,96,.12);color:var(--red);border:1px solid rgba(255,69,96,.25);}
+.pc-neut{background:rgba(245,158,11,.12);color:var(--orange);border:1px solid rgba(245,158,11,.25);}
+
+/* LEVELS GRID */
+.levels-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.lbox{background:var(--s3);border-radius:8px;padding:10px;text-align:center;}
+.lbox-label{font-size:9px;color:var(--muted);letter-spacing:.8px;margin-bottom:4px;}
+.lbox-val{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;}
+.lbox-val.g{color:var(--green);}
+.lbox-val.g2{color:#4ade80;}
+.lbox-val.r{color:var(--red);}
+
+/* MARKET MOOD */
+.mood-row{display:flex;gap:6px;}
+.mood-box{flex:1;background:var(--s3);border-radius:8px;padding:10px;text-align:center;}
+.mood-label{font-size:9px;color:var(--muted);letter-spacing:.8px;margin-bottom:5px;}
+.mood-val{font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace;}
+
+/* RISK BAR */
+.rr-card{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:12px;}
+.rbar-bg{height:8px;background:var(--border);border-radius:4px;margin:8px 0 5px;overflow:hidden;}
+.rbar-fill{height:100%;border-radius:4px;}
+.rr-stats{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+/* CAUTION BOX */
+.caution{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:10px 12px;font-size:11px;color:#fbbf24;line-height:1.6;}
+.caution strong{display:block;margin-bottom:2px;}
+
+/* TAB 2 - MANUAL */
+.section-divider{display:flex;align-items:center;gap:8px;margin:2px 0;}
+.sd-line{flex:1;height:1px;background:var(--border);}
+.sd-text{font-size:10px;color:var(--muted);white-space:nowrap;font-family:'JetBrains Mono',monospace;}
+
+/* PATTERN ACCORDION */
+.pat-card{background:var(--s2);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.pat-hdr{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:background .15s;}
+.pat-hdr:hover{background:rgba(255,255,255,.025);}
+.ph-l{display:flex;align-items:center;gap:10px;}
+.ph-ico{font-size:18px;}
+.ph-name{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;}
+.ph-sub{font-size:10px;color:var(--muted);margin-top:1px;}
+.ph-badge{font-size:9px;padding:3px 8px;border-radius:20px;font-weight:700;letter-spacing:.5px;}
+.bb{background:rgba(0,229,160,.15);color:var(--green);border:1px solid rgba(0,229,160,.3);}
+.br{background:rgba(255,69,96,.15);color:var(--red);border:1px solid rgba(255,69,96,.3);}
+.bn{background:rgba(245,158,11,.15);color:var(--orange);border:1px solid rgba(245,158,11,.3);}
+.bw{background:rgba(100,116,139,.15);color:var(--muted);border:1px solid rgba(100,116,139,.3);}
+.ph-arr{color:var(--muted);font-size:11px;transition:transform .2s;}
+.ph-arr.open{transform:rotate(180deg);}
+.pat-body{display:none;padding:0 14px 13px;border-top:1px solid var(--border);}
+.pat-body.open{display:block;animation:fadeUp .2s ease;}
+.prows{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+.pr{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;color:var(--dim);line-height:1.5;}
+.pr-i{flex-shrink:0;font-size:12px;margin-top:1px;}
+.plvl{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:10px;}
+.pb{background:var(--s3);border-radius:6px;padding:7px;text-align:center;}
+.pb-l{font-size:9px;color:var(--muted);margin-bottom:2px;}
+.pb-v{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;}
+.cbar-bg{height:4px;background:var(--border);border-radius:2px;margin-top:9px;overflow:hidden;}
+.cbar{height:100%;border-radius:2px;transition:width 1s ease;}
+.clabel{font-size:9px;color:var(--muted);margin-top:3px;font-family:'JetBrains Mono',monospace;}
+
+/* TAB 3 QTY */
+.qty-hl{background:linear-gradient(135deg,#0a1f15,#081a24);border:1px solid var(--green);border-radius:10px;padding:14px;text-align:center;margin-bottom:10px;}
+.qty-n{font-family:'JetBrains Mono',monospace;font-size:38px;font-weight:700;color:var(--green);}
+.qty-u{font-size:11px;color:var(--muted);margin-top:2px;}
+.q2grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.qb{background:var(--s3);border-radius:8px;padding:9px;text-align:center;}
+.qb-l{font-size:9px;color:var(--muted);margin-bottom:3px;letter-spacing:.5px;}
+.qb-v{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;}
+.qg{color:var(--green);}.qr{color:var(--red);}.qo{color:var(--orange);}
+.div{height:1px;background:var(--border);margin:10px 0;}
+.fml{font-size:11px;color:var(--muted);line-height:1.8;font-family:'JetBrains Mono',monospace;}
+.warnbox{background:rgba(255,69,96,.07);border:1px solid rgba(255,69,96,.22);border-radius:8px;padding:9px 12px;font-size:11px;color:#fca5a5;margin-top:8px;line-height:1.5;display:none;}
+.warnbox.on{display:block;}
+
+/* DISCLAIMER */
+.disc{background:rgba(245,158,11,.05);border:1px solid rgba(245,158,11,.15);border-radius:10px;padding:11px 13px;font-size:10px;color:var(--muted);line-height:1.7;text-align:center;}
+.disc strong{color:var(--orange);}
+
+/* SUMMARY BANNER */
+.sum-banner{background:linear-gradient(135deg,#051a0f,#091e2a);border:1px solid var(--green);border-radius:10px;padding:11px 13px;display:flex;align-items:center;gap:10px;}
+.sb-ico{font-size:20px;}
+.sb-txt{font-size:12px;color:#6ee7b7;line-height:1.5;}
+.sb-txt strong{color:var(--green);display:block;font-size:13px;margin-bottom:2px;}
+
+/* STRIKE RECOMMENDATION CARD */
+.strike-card{background:linear-gradient(135deg,#030d1a,#051424);border:1.5px solid var(--blue);border-radius:12px;overflow:hidden;margin-bottom:2px;}
+.strike-hdr{background:linear-gradient(135deg,#0a1f3d,#0d2847);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;}
+.strike-hdr-title{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--blue);letter-spacing:1px;}
+.strike-hdr-badge{font-size:10px;padding:3px 10px;border-radius:20px;font-weight:700;letter-spacing:.5px;}
+.strike-body{padding:12px 14px;}
+.strike-main{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.strike-name{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;letter-spacing:2px;}
+.strike-name.call{color:var(--green);}
+.strike-name.put{color:var(--red);}
+.strike-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+.strike-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;}
+.sbox{background:var(--s3);border-radius:8px;padding:9px;text-align:center;}
+.sbox-l{font-size:8px;color:var(--muted);letter-spacing:.8px;margin-bottom:3px;text-transform:uppercase;}
+.sbox-v{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;}
+.sbox-v.g{color:var(--green);}.sbox-v.r{color:var(--red);}.sbox-v.b{color:#38bdf8;}.sbox-v.o{color:var(--orange);}
+.strike-alts{display:flex;flex-direction:column;gap:5px;}
+.alt-row{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--s3);border-radius:7px;border:1px solid var(--border);}
+.alt-label{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.alt-strike{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;}
+.alt-strike.call{color:var(--green);}.alt-strike.put{color:var(--red);}
+.alt-premium{font-size:11px;color:var(--dim);font-family:'JetBrains Mono',monospace;}
+.alt-tag{font-size:9px;padding:2px 7px;border-radius:10px;font-weight:700;}
+.tag-atm{background:rgba(59,130,246,.2);color:#60a5fa;border:1px solid rgba(59,130,246,.3);}
+.tag-itm{background:rgba(0,229,160,.15);color:var(--green);border:1px solid rgba(0,229,160,.3);}
+.tag-otm{background:rgba(245,158,11,.15);color:var(--orange);border:1px solid rgba(245,158,11,.3);}
+.strike-tip{font-size:11px;color:#60a5fa;line-height:1.6;padding:9px 10px;background:rgba(59,130,246,.07);border-radius:7px;border:1px solid rgba(59,130,246,.15);margin-top:8px;}
+
+/* SPOT PRICE INPUT */
+.spot-input-row{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px;}
+.spot-fetch-btn{padding:8px 12px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);border:none;border-radius:8px;color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+.spot-fetch-btn:hover{opacity:.85;}
+.expiry-chips{display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap;}
+.expiry-chip{padding:5px 12px;background:var(--s3);border:1px solid var(--border);border-radius:20px;font-size:10px;font-weight:600;cursor:pointer;color:var(--muted);font-family:'JetBrains Mono',monospace;transition:all .2s;}
+.expiry-chip.active{background:rgba(59,130,246,.15);border-color:var(--blue);color:#60a5fa;}
+
+/* NOTICE */
+.notice{background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.18);border-radius:10px;padding:14px;font-size:12px;color:#93c5fd;line-height:1.7;text-align:center;}
+.notice strong{color:var(--blue);display:block;font-size:14px;margin-bottom:5px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo-icon">📊</div>
+    <div class="logo-text">NIFTY <span>AI</span> ANALYZER</div>
+  </div>
+  <div class="hdr-right"><div class="live-dot"></div>OPTIONS AI v5.0</div>
+</header>
+
+<div class="main">
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('ai')">🤖 AI Analyze</div>
+  <div class="tab" onclick="switchTab('patterns')">🔍 Patterns<span class="dot" id="patDot"></span></div>
+  <div class="tab" onclick="switchTab('qty')">📐 Position</div>
+</div>
+
+<!-- HOW TO USE NOTICE -->
+<div id="usageNotice" style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:10px 13px;font-size:11px;color:#93c5fd;line-height:1.7;display:flex;align-items:flex-start;gap:9px;">
+  <span style="font-size:16px;flex-shrink:0;">💡</span>
+  <div>
+    <strong style="color:#60a5fa;display:block;margin-bottom:2px;">Phone pe kaise use karein?</strong>
+    Yeh file <strong>Chrome browser</strong> mein open honi chahiye — phir hi API kaam karega.
+    Downloads app se Chrome mein open karein ya link copy karke Chrome mein paste karein.
+    <span onclick="document.getElementById('usageNotice').style.display='none'" style="color:#3b82f6;cursor:pointer;margin-left:6px;font-weight:700;">✕ Band karo</span>
+  </div>
+</div>
+
+<!-- ========== TAB 1: AI ANALYZE ========== -->
+<div id="tab-ai" class="tab-pane active">
+
+  <!-- Upload Card -->
+  <div class="card">
+    <div class="label">📸 Chart Screenshot Upload Karein</div>
+    <div class="upload-zone" id="dropZone">
+      <input type="file" id="fileInput" accept="image/*" onchange="handleFile(this.files[0])">
+      <span class="uz-icon">📈</span>
+      <div class="uz-title">Chart Screenshot Yahan Dalein</div>
+      <div class="uz-sub">TradingView, Zerodha, Upstox — koi bhi chart<br>AI khud candles, EMA, patterns sab analyze karega</div>
+      <div class="uz-types">
+        <span class="uz-type">JPG</span><span class="uz-type">PNG</span><span class="uz-type">WEBP</span>
+      </div>
+    </div>
+    <div class="preview-wrap" id="previewWrap">
+      <img id="previewImg" src="" alt="Chart">
+      <div class="preview-overlay">
+        <span class="preview-name" id="previewName">chart.png</span>
+        <button class="remove-btn" onclick="removeImage()">✕ Hatao</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option Type + Extra Info -->
+  <div class="card">
+    <div class="label">⚙️ Trade Setup Details</div>
+    <div class="opt-row">
+      <div class="opt-chip call active" id="chip-call" onclick="selectOpt('call')">
+        <div class="opt-chip-label">BULLISH BET</div>
+        <div class="opt-chip-val">CALL (CE)</div>
+      </div>
+      <div class="opt-chip put" id="chip-put" onclick="selectOpt('put')">
+        <div class="opt-chip-label">BEARISH BET</div>
+        <div class="opt-chip-val">PUT (PE)</div>
+      </div>
+    </div>
+    <div class="ig2">
+      <div class="ig"><label>Index / Stock</label>
+        <select id="indexName" onchange="updateLotAndStep()">
+          <option value="NIFTY 50">NIFTY 50</option>
+          <option value="BANK NIFTY">BANK NIFTY</option>
+          <option value="SENSEX">SENSEX</option>
+          <option value="FINNIFTY">FINNIFTY</option>
+          <option value="MIDCAP NIFTY">MIDCAP NIFTY</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="ig"><label>Timeframe</label>
+        <select id="timeframe">
+          <option>1 Minute</option><option>3 Minute</option><option>5 Minute</option>
+          <option>15 Minute</option><option>1 Hour</option><option>Daily</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Spot Price Row -->
+    <div style="margin-top:6px;">
+      <div class="label" style="margin-bottom:6px;">📍 Current Spot Price (₹)</div>
+      <div class="spot-input-row">
+        <div class="ig" style="flex:1;margin:0;">
+          <input type="number" id="spotPrice" placeholder="e.g. 24850" step="1" oninput="onSpotChange()">
+        </div>
+        <button class="spot-fetch-btn" onclick="showSpotHint()">💡 Kahan se dekhen?</button>
+      </div>
+      <div id="spotHint" style="display:none;font-size:10px;color:#60a5fa;padding:6px 8px;background:rgba(59,130,246,.07);border-radius:6px;margin-top:5px;line-height:1.6;">
+        📱 NSE India app ya Zerodha/Upstox pe index ka <strong>LTP</strong> dekh ke yahan type karein.<br>Ya chart ke right axis pe jo last price hai woh enter karein.
+      </div>
+    </div>
+
+    <!-- Expiry Chips -->
+    <div style="margin-top:10px;">
+      <div class="label" style="margin-bottom:6px;">📅 Expiry Select Karein</div>
+      <div class="expiry-chips" id="expiryChips">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+
+    <div class="ig2" style="margin-top:6px;">
+      <div class="ig full"><label>Extra Context (Optional)</label>
+        <input type="text" id="extraCtx" placeholder="e.g. Budget ₹5000 hai, intraday chahiye...">
+      </div>
+    </div>
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyzeWithAI()" disabled>
+      <span class="btn-icon">🤖</span> AI SE ANALYZE KARWAO
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-card" id="loadingCard">
+    <div class="spinner"></div>
+    <div class="loading-text">AI aapka chart analyze kar raha hai...<br><span style="font-size:11px;color:var(--muted)">Iska kuch seconds lag sakte hain</span></div>
+    <div class="loading-steps">
+      <div class="lstep" id="ls1"><span class="lstep-ico">📸</span>Chart image read kar raha hai...</div>
+      <div class="lstep" id="ls2"><span class="lstep-ico">🕯️</span>Candlestick patterns detect kar raha hai...</div>
+      <div class="lstep" id="ls3"><span class="lstep-ico">📐</span>EMA, Support/Resistance identify kar raha hai...</div>
+      <div class="lstep" id="ls4"><span class="lstep-ico">🎯</span>Trade signal generate kar raha hai...</div>
+    </div>
+  </div>
+
+  <!-- AI Result -->
+  <div class="ai-result" id="aiResult">
+
+    <!-- Signal Banner -->
+    <div class="sig-banner card" style="padding:0;">
+      <div class="sig-top" id="sigTop">
+        <div class="sig-main">
+          <div class="sig-action" id="sigAction">—</div>
+          <div class="sig-option" id="sigOptionText">—</div>
+        </div>
+        <div class="sig-conf">
+          <div class="conf-ring">
+            <svg width="48" height="48" viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="20" fill="none" stroke="#1f2d45" stroke-width="4"/>
+              <circle cx="24" cy="24" r="20" fill="none" stroke-width="4" stroke-linecap="round"
+                id="confArc" stroke-dasharray="125.6" stroke-dashoffset="125.6" style="transition:stroke-dashoffset 1s ease;"/>
+            </svg>
+            <div class="conf-ring-num" id="confNum">0%</div>
+          </div>
+          <div style="font-size:9px;color:var(--muted);text-align:right;font-family:'JetBrains Mono',monospace;">CONFIDENCE</div>
+        </div>
+      </div>
+      <div class="sig-body">
+        <div class="label">🤖 AI Analysis</div>
+        <div class="sig-reason" id="sigReason">—</div>
+        <div class="label">📋 Detected Patterns</div>
+        <div class="pattern-chips" id="patChips"></div>
+        <div class="label">🎯 Suggested Levels</div>
+        <div class="levels-grid" id="levelsGrid"></div>
+      </div>
+    </div>
+
+    <!-- STRIKE RECOMMENDATION CARD (NEW) -->
+    <div class="strike-card" id="strikeCard" style="display:none;">
+      <div class="strike-hdr">
+        <div class="strike-hdr-title">🎯 RECOMMENDED OPTION STRIKE</div>
+        <div class="strike-hdr-badge" id="strikeBadge">ATM</div>
+      </div>
+      <div class="strike-body">
+        <div class="strike-main">
+          <div>
+            <div class="strike-name" id="strikeNameMain">— CE</div>
+            <div class="strike-sub" id="strikeSubMain">Best entry strike for this setup</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:9px;color:var(--muted);margin-bottom:3px;">EST. PREMIUM</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;" id="strikePremium">₹—</div>
+            <div style="font-size:9px;color:var(--muted);" id="strikeExpiry">Expiry: —</div>
+          </div>
+        </div>
+        <div class="strike-grid">
+          <div class="sbox"><div class="sbox-l">ENTRY AT</div><div class="sbox-v b" id="sEntry">—</div></div>
+          <div class="sbox"><div class="sbox-l">TARGET</div><div class="sbox-v g" id="sTarget">—</div></div>
+          <div class="sbox"><div class="sbox-l">STOP LOSS</div><div class="sbox-v r" id="sSL">—</div></div>
+          <div class="sbox"><div class="sbox-l">SPOT ENTRY</div><div class="sbox-v b" id="sSpotEntry">—</div></div>
+          <div class="sbox"><div class="sbox-l">RISK/LOT</div><div class="sbox-v r" id="sRiskLot">—</div></div>
+          <div class="sbox"><div class="sbox-l">REWARD/LOT</div><div class="sbox-v g" id="sRewardLot">—</div></div>
+        </div>
+        <div style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.8px;margin:8px 0 5px;">📊 ALTERNATE STRIKES</div>
+        <div class="strike-alts" id="strikeAlts"></div>
+        <div class="strike-tip" id="strikeTip">—</div>
+      </div>
+    </div>
+
+    <!-- Market Mood -->
+    <div class="card">
+      <div class="label">🌡️ Market Mood</div>
+      <div class="mood-row" id="moodRow"></div>
+    </div>
+
+    <!-- Risk:Reward -->
+    <div class="rr-card card">
+      <div class="label">⚖️ Risk : Reward</div>
+      <div class="rbar-bg"><div class="rbar-fill" id="rrBar" style="width:0%"></div></div>
+      <div class="rr-stats" id="rrStats"></div>
+    </div>
+
+    <!-- Caution -->
+    <div class="caution" id="cautionBox">
+      <strong>⚠️ AI Suggestion — Final Call Aapka</strong>
+      Yeh AI chart pattern pe based suggestion hai. Market unpredictable hota hai. Apna SL hamesha lagayein.
+    </div>
+  </div>
+
+</div>
+
+<!-- ========== TAB 2: PATTERNS ========== -->
+<div id="tab-patterns" class="tab-pane">
+
+  <div id="manualNotice" class="notice">
+    <strong>📸 AI Analyze Pehle Karein</strong>
+    Tab 1 mein chart upload karo aur AI analyze karo —<br>
+    sabhi 5 patterns automatically yahan show ho jaayenge!<br><br>
+    <span style="color:var(--muted);font-size:11px;">Ya neeche manually data enter karein</span>
+  </div>
+
+  <div id="autoPatResults" style="display:none;flex-direction:column;gap:10px;">
+    <div class="sum-banner">
+      <div class="sb-ico">✅</div>
+      <div class="sb-txt"><strong id="sumTitle">5 Patterns Analyzed</strong><span id="sumSub">AI chart se auto-detect kiya</span></div>
+    </div>
+    <div class="pat-card"><div class="pat-hdr" onclick="toggleP('hs')"><div class="ph-l"><div class="ph-ico" id="pi-hs">📊</div><div><div class="ph-name">Head & Shoulders</div><div class="ph-sub" id="ps-hs">—</div></div></div><div style="display:flex;align-items:center;gap:7px;"><div class="ph-badge" id="pb-hs">—</div><div class="ph-arr" id="pa-hs">▼</div></div></div><div class="pat-body" id="pd-hs"></div></div>
+    <div class="pat-card"><div class="pat-hdr" onclick="toggleP('dt')"><div class="ph-l"><div class="ph-ico" id="pi-dt">📊</div><div><div class="ph-name">Double Top / Bottom</div><div class="ph-sub" id="ps-dt">—</div></div></div><div style="display:flex;align-items:center;gap:7px;"><div class="ph-badge" id="pb-dt">—</div><div class="ph-arr" id="pa-dt">▼</div></div></div><div class="pat-body" id="pd-dt"></div></div>
+    <div class="pat-card"><div class="pat-hdr" onclick="toggleP('tri')"><div class="ph-l"><div class="ph-ico" id="pi-tri">📊</div><div><div class="ph-name">Triangle Pattern</div><div class="ph-sub" id="ps-tri">—</div></div></div><div style="display:flex;align-items:center;gap:7px;"><div class="ph-badge" id="pb-tri">—</div><div class="ph-arr" id="pa-tri">▼</div></div></div><div class="pat-body" id="pd-tri"></div></div>
+    <div class="pat-card"><div class="pat-hdr" onclick="toggleP('flag')"><div class="ph-l"><div class="ph-ico" id="pi-flag">📊</div><div><div class="ph-name">Flag / Pennant</div><div class="ph-sub" id="ps-flag">—</div></div></div><div style="display:flex;align-items:center;gap:7px;"><div class="ph-badge" id="pb-flag">—</div><div class="ph-arr" id="pa-flag">▼</div></div></div><div class="pat-body" id="pd-flag"></div></div>
+    <div class="pat-card"><div class="pat-hdr" onclick="toggleP('cup')"><div class="ph-l"><div class="ph-ico" id="pi-cup">📊</div><div><div class="ph-name">Cup & Handle</div><div class="ph-sub" id="ps-cup">—</div></div></div><div style="display:flex;align-items:center;gap:7px;"><div class="ph-badge" id="pb-cup">—</div><div class="ph-arr" id="pa-cup">▼</div></div></div><div class="pat-body" id="pd-cup"></div></div>
+  </div>
+
+</div>
+
+<!-- ========== TAB 3: POSITION ========== -->
+<div id="tab-qty" class="tab-pane">
+  <div class="card">
+    <div class="label">🧮 Position Size Calculator</div>
+    <div class="ig2">
+      <div class="ig full"><label>Total Capital (₹)</label><input type="number" id="capital" placeholder="e.g. 50000" step="1000"></div>
+      <div class="ig"><label>Risk Per Trade (%)</label><input type="number" id="riskPct" value="2" step="0.5"></div>
+      <div class="ig"><label>Lot Size</label><input type="number" id="lotSize" value="75" step="1"></div>
+      <div class="ig"><label>Entry Price (₹)</label><input type="number" id="q_entry" placeholder="e.g. 14.05" step="0.05"></div>
+      <div class="ig"><label>Stop Loss (₹)</label><input type="number" id="q_sl" placeholder="e.g. 12.36" step="0.05"></div>
+      <div class="ig"><label>Target 1 (₹)</label><input type="number" id="q_t1" placeholder="e.g. 15.74" step="0.05"></div>
+      <div class="ig"><label>Target 2 (₹)</label><input type="number" id="q_t2" placeholder="e.g. 17.14" step="0.05"></div>
+    </div>
+    <button class="analyze-btn" onclick="calcQty()" style="margin-top:8px;background:linear-gradient(135deg,#065f46,#059669)">
+      <span class="btn-icon">📐</span> POSITION CALCULATE KAREIN
+    </button>
+  </div>
+  <div id="qtyResult" style="display:none;flex-direction:column;gap:10px;">
+    <div class="card">
+      <div class="label">📦 Recommended Position</div>
+      <div class="qty-hl">
+        <div class="qty-n" id="qtyLots">—</div>
+        <div class="qty-u" id="qtyLotLabel">LOTS</div>
+      </div>
+      <div class="q2grid">
+        <div class="qb"><div class="qb-l">MAX RISK</div><div class="qb-v qr" id="qMaxRisk">—</div></div>
+        <div class="qb"><div class="qb-l">CAPITAL USED</div><div class="qb-v qo" id="qCapUsed">—</div></div>
+        <div class="qb"><div class="qb-l">T1 PROFIT</div><div class="qb-v qg" id="qT1P">—</div></div>
+        <div class="qb"><div class="qb-l">T2 PROFIT</div><div class="qb-v qg" id="qT2P">—</div></div>
+        <div class="qb"><div class="qb-l">RISK:REWARD</div><div class="qb-v" id="qRR">—</div></div>
+        <div class="qb"><div class="qb-l">% OF CAPITAL</div><div class="qb-v qo" id="qCapPct">—</div></div>
+      </div>
+      <div class="div"></div>
+      <div class="fml" id="qFml"></div>
+      <div class="warnbox" id="qWarn">⚠️ Risk % zyada hai. Beginners ke liye 1–2% recommend hai.</div>
+    </div>
+  </div>
+</div>
+
+<div class="disc"><strong>⚠️ Disclaimer:</strong> Yeh tool sirf educational purpose ke liye hai. AI analysis 100% accurate nahi hoti. Options trading mein capital loss ka risk hota hai. Apne judgment se trade karein.</div>
+</div>
+
+<script>
+// ============================================================
+// STATE & CONFIG
+// ============================================================
+let selectedOpt = 'call';
+let uploadedImageB64 = null;
+let selectedExpiry = null;
+
+// Index configuration: lot size, strike step, typical price range
+const INDEX_CONFIG = {
+  'NIFTY 50':      { lot: 75,  step: 50,  approxRange: [22000, 26000] },
+  'BANK NIFTY':    { lot: 30,  step: 100, approxRange: [48000, 55000] },
+  'SENSEX':        { lot: 10,  step: 100, approxRange: [72000, 82000] },
+  'FINNIFTY':      { lot: 40,  step: 50,  approxRange: [22000, 26000] },
+  'MIDCAP NIFTY':  { lot: 75,  step: 25,  approxRange: [10000, 13000] },
+  'Other':         { lot: 100, step: 50,  approxRange: [1000, 5000] }
+};
+
+function getIndexConfig() {
+  const idx = document.getElementById('indexName').value;
+  return INDEX_CONFIG[idx] || INDEX_CONFIG['NIFTY 50'];
+}
+
+function updateLotAndStep() {
+  const cfg = getIndexConfig();
+  document.getElementById('lotSize').value = cfg.lot;
+  generateExpiryChips();
+  onSpotChange();
+}
+
+// Generate next N weekly expiries (Thursday for Nifty, Friday for BankNifty, etc.)
+function generateExpiryChips() {
+  const idx = document.getElementById('indexName').value;
+  // Nifty = Thursday, BankNifty = Wednesday, Sensex = Friday
+  const expiryDay = idx === 'BANK NIFTY' ? 3 : idx === 'SENSEX' ? 5 : 4; // 0=Sun
+  const today = new Date();
+  const expiries = [];
+  let d = new Date(today);
+  let found = 0;
+  for (let i = 0; i <= 30 && found < 4; i++) {
+    d = new Date(today);
+    d.setDate(today.getDate() + i);
+    if (d.getDay() === expiryDay) {
+      const label = found === 0 && d > today ? 'THIS WEEK' : found === 1 ? 'NEXT WEEK' : formatDate(d);
+      expiries.push({ date: d, label: found < 2 ? label : formatDate(d), key: d.toDateString() });
+      found++;
+    }
+  }
+  // If today is expiry day, handle edge
+  const chips = document.getElementById('expiryChips');
+  chips.innerHTML = expiries.map((e, i) =>
+    `<div class="expiry-chip ${i===0?'active':''}" onclick="selectExpiry(this,'${e.key}','${formatDate(e.date)}')">${e.label} (${formatDate(e.date)})</div>`
+  ).join('');
+  if (expiries.length) {
+    selectedExpiry = { key: expiries[0].key, label: formatDate(expiries[0].date), date: expiries[0].date };
+  }
+}
+
+function formatDate(d) {
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return d.getDate() + ' ' + months[d.getMonth()];
+}
+
+function selectExpiry(el, key, label) {
+  document.querySelectorAll('.expiry-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  selectedExpiry = { key, label };
+}
+
+function showSpotHint() {
+  const h = document.getElementById('spotHint');
+  h.style.display = h.style.display === 'none' ? 'block' : 'none';
+}
+
+function onSpotChange() {
+  // Just validate
+  const spot = +document.getElementById('spotPrice').value;
+  // Future: auto suggest nearest strike
+}
+
+// Round to nearest strike step
+function roundToStrike(price, step) {
+  return Math.round(price / step) * step;
+}
+
+// Get ATM strike
+function getATMStrike(spot, step) {
+  return roundToStrike(spot, step);
+}
+
+// Estimate premium (very rough, for display only)
+// Real premium = BS pricing, this is just a rough guide
+function estimatePremium(spot, strike, isCall, daysToExpiry, cfg) {
+  // Very simplified: ATM ~1-2% of spot for weekly, more for far expiry
+  const moneyness = isCall ? (spot - strike) : (strike - spot);
+  const itmAmount = Math.max(0, moneyness);
+  const daysMultiplier = Math.max(1, Math.min(daysToExpiry, 30));
+  // Time value roughe estimate
+  const timeVal = spot * 0.008 * Math.sqrt(daysMultiplier / 7);
+  const intrinsic = Math.max(0, itmAmount);
+  const premium = intrinsic + timeVal;
+  // Return as range
+  const low = Math.max(5, Math.floor(premium * 0.75 / 5) * 5);
+  const high = Math.ceil(premium * 1.25 / 5) * 5;
+  return `₹${low}–${high}`;
+}
+
+function getDaysToExpiry() {
+  if (!selectedExpiry || !selectedExpiry.date) return 7;
+  const diff = (new Date(selectedExpiry.key) - new Date()) / (1000 * 60 * 60 * 24);
+  return Math.max(0, Math.ceil(diff));
+}
+
+
+function compressToJpeg(file, callback) {
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  img.onload = () => {
+    const MAX = 1280;
+    let w = img.width, h = img.height;
+    if (w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
+    if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    // White background for webp/png transparency
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const b64 = canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
+    URL.revokeObjectURL(url);
+    callback(b64);
+  };
+  img.onerror = () => {
+    // Fallback: read as-is
+    const reader = new FileReader();
+    reader.onload = e => callback(e.target.result.split(',')[1]);
+    reader.readAsDataURL(file);
+  };
+  img.src = url;
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function switchTab(t) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(tb => tb.classList.remove('active'));
+  document.getElementById('tab-' + t).classList.add('active');
+  const tabs = ['ai','patterns','qty'];
+  document.querySelectorAll('.tab')[tabs.indexOf(t)].classList.add('active');
+  if (t === 'patterns') document.getElementById('patDot').classList.remove('on');
+}
+
+// ============================================================
+// OPTION TYPE SELECT
+// ============================================================
+function selectOpt(v) {
+  selectedOpt = v;
+  document.getElementById('chip-call').classList.toggle('active', v === 'call');
+  document.getElementById('chip-put').classList.toggle('active', v === 'put');
+}
+
+// ============================================================
+// FILE HANDLING
+// ============================================================
+function handleFile(file) {
+  if (!file) return;
+  // Show preview immediately
+  const previewUrl = URL.createObjectURL(file);
+  document.getElementById('previewImg').src = previewUrl;
+  document.getElementById('previewName').textContent = file.name + ' (processing...)';
+  document.getElementById('previewWrap').style.display = 'block';
+  document.querySelector('.upload-zone').style.display = 'none';
+  document.getElementById('analyzeBtn').disabled = true;
+
+  // Compress & convert to JPEG for AI
+  compressToJpeg(file, (b64) => {
+    uploadedImageB64 = b64;
+    document.getElementById('previewName').textContent = file.name + ' ✅';
+    document.getElementById('analyzeBtn').disabled = false;
+  });
+}
+
+function removeImage() {
+  uploadedImageB64 = null;
+  document.getElementById('previewWrap').style.display = 'none';
+  document.querySelector('.upload-zone').style.display = 'block';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('aiResult').classList.remove('show');
+  document.getElementById('loadingCard').classList.remove('show');
+}
+
+// Drag & Drop
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+// ============================================================
+// LOADING ANIMATION
+// ============================================================
+function animateSteps() {
+  const steps = ['ls1','ls2','ls3','ls4'];
+  steps.forEach(id => document.getElementById(id).className = 'lstep');
+  let i = 0;
+  const iv = setInterval(() => {
+    if (i > 0) document.getElementById(steps[i-1]).className = 'lstep done';
+    if (i < steps.length) { document.getElementById(steps[i]).className = 'lstep active'; i++; }
+    else clearInterval(iv);
+  }, 900);
+  return iv;
+}
+
+// ============================================================
+// AI ANALYZE
+// ============================================================
+async function analyzeWithAI() {
+  if (!uploadedImageB64) { alert('Pehle chart screenshot upload karein!'); return; }
+
+  document.getElementById('loadingCard').classList.add('show');
+  document.getElementById('aiResult').classList.remove('show');
+  document.getElementById('strikeCard').style.display = 'none';
+  document.getElementById('analyzeBtn').disabled = true;
+  const stepIv = animateSteps();
+
+  const index = document.getElementById('indexName').value;
+  const tf    = document.getElementById('timeframe').value;
+  const extra = document.getElementById('extraCtx').value;
+  const spotInput = +document.getElementById('spotPrice').value;
+  const cfg = getIndexConfig();
+  const expiryLabel = selectedExpiry ? selectedExpiry.label : 'current week';
+  const daysToExpiry = getDaysToExpiry();
+
+  const spotContext = spotInput > 0
+    ? `Current Spot Price provided by trader: ₹${spotInput}. Strike step for ${index} is ₹${cfg.step}.`
+    : `No spot price provided. Estimate from chart's right axis price labels.`;
+
+  const prompt = `You are a professional NSE options trader and technical analyst with 15+ years of experience. I am sharing a ${index} candlestick chart (${tf} timeframe).
+
+${spotContext}
+Expiry selected: ${expiryLabel} (approx ${daysToExpiry} days away)
+
+YOUR TASK: Read this chart VERY carefully.
+
+STEP 1 — READ FROM CHART:
+- Current price / LTP from right price axis
+- EMA/MA line values if visible
+- Day High, Day Low
+- Volume trend
+- RSI/MACD values if shown
+
+STEP 2 — IDENTIFY:
+- Last 5-10 candle patterns (Doji, Hammer, Engulfing, Marubozu etc.)
+- Trend direction (left vs right side of chart)
+- Key support zones (price bounced here)
+- Key resistance zones (price rejected here)
+- Chart patterns: Head & Shoulders, Double Top/Bottom, Triangle, Flag, Cup & Handle
+
+STEP 3 — TRADE DECISION:
+- BUY CALL = Bullish setup: price above EMAs, breakout, bullish candles, momentum up
+- BUY PUT = Bearish setup: price below EMAs, breakdown, bearish candles, momentum down
+- WAIT = Sideways, mixed signals, near expiry with no clear direction
+
+STEP 4 — OPTION SPECIFICS (most important):
+${spotInput > 0 ? `Spot is ₹${spotInput}. Calculate:
+- ATM strike = nearest multiple of ₹${cfg.step} to ₹${spotInput}
+- For CALL: ATM strike, one ITM strike (${cfg.step} below ATM), one OTM strike (${cfg.step} above ATM)
+- For PUT: ATM strike, one ITM strike (${cfg.step} above ATM), one OTM strike (${cfg.step} below ATM)
+- Recommend the BEST strike (usually ATM or slight ITM for intraday, slight OTM for positional)` : 
+`Estimate spot from chart. Then suggest appropriate CE or PE strike based on your estimated price.`}
+- Expiry: ${expiryLabel}
+- Rough premium estimate for recommended strike (for ${daysToExpiry} DTE weekly option)
+- Entry premium, target premium, stop-loss premium for the option itself
+
+${extra ? 'TRADER CONTEXT: ' + extra : ''}
+
+CRITICAL: Even if chart is unclear, give your best estimate. Never leave numeric fields as 0 if you can estimate.
+
+Respond ONLY with this exact JSON (no markdown, no backticks, just raw JSON):
+{"signal":"BUY or SELL or WAIT","confidence":80,"option_type":"CALL or PUT or WAIT","option_recommendation":"Exact Hinglish advice: e.g. NIFTY 24850 CE lo. Premium ₹80-90 ke aaspaas. Entry ₹85 pe, Target ₹120, SL ₹60.","reasoning":"3-4 sentences in Hinglish. Specific: candle pattern name, EMA position, trend, key levels. No generic statements.","chart_reading":{"current_price":0,"ema_fast":0,"ema_slow":0,"day_high":0,"day_low":0,"volume_trend":"HIGH or LOW or NORMAL"},"patterns_detected":["exact pattern names"],"trend":"BULLISH or BEARISH or SIDEWAYS","momentum":"STRONG or MODERATE or WEAK","support_level":0,"resistance_level":0,"entry_price":0,"target1":0,"target2":0,"stoploss":0,"recommended_strike":0,"strike_type":"ATM or ITM or OTM","option_entry_premium":0,"option_target_premium":0,"option_sl_premium":0,"atm_strike":0,"itm_strike":0,"otm_strike":0,"strike_reasoning":"one line in Hinglish explaining why this strike","hs_signal":"BEARISH or FORMING or NOT ACTIVE","hs_note":"one line","dt_signal":"DOUBLE TOP or DOUBLE BOTTOM or NOT ACTIVE","dt_note":"one line","tri_signal":"ASCENDING or DESCENDING or SYMMETRICAL or NOT ACTIVE","tri_note":"one line","flag_signal":"BULL FLAG or BEAR FLAG or NOT ACTIVE","flag_note":"one line","cup_signal":"FORMING or BREAKOUT or NOT ACTIVE","cup_note":"one line"}`;
+
+  const payload = JSON.stringify({
+    model: "claude-sonnet-4-6",
+    max_tokens: 1800,
+    messages: [{
+      role: "user",
+      content: [
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: uploadedImageB64 } },
+        { type: "text", text: prompt }
+      ]
+    }]
+  });
+
+  // Try multiple CORS proxies — phone ke liye zaroori hai
+  const ENDPOINTS = [
+    { url: "https://api.anthropic.com/v1/messages",
+      headers: { "Content-Type": "application/json" } },
+    { url: "https://corsproxy.io/?url=https://api.anthropic.com/v1/messages",
+      headers: { "Content-Type": "application/json" } },
+    { url: "https://api.allorigins.win/raw?url=" + encodeURIComponent("https://api.anthropic.com/v1/messages"),
+      headers: { "Content-Type": "application/json" } }
+  ];
+
+  try {
+    let response = null;
+    let lastErr = null;
+    for (const ep of ENDPOINTS) {
+      try {
+        response = await fetch(ep.url, { method: "POST", headers: ep.headers, body: payload });
+        if (response.ok || response.status === 400) break; // 400 = API key error, still reachable
+      } catch(e) { lastErr = e; response = null; }
+    }
+    if (!response) throw lastErr || new Error('Network unreachable. WiFi/Data on hai? VPN off karein.');
+
+    clearInterval(stepIv);
+    ['ls1','ls2','ls3','ls4'].forEach(id => document.getElementById(id).className = 'lstep done');
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message || 'API Error');
+
+    const raw = data.content.map(c => c.text || '').join('');
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('AI se valid response nahi mila. Dobara try karein.');
+    const result = JSON.parse(match[0]);
+
+    document.getElementById('loadingCard').classList.remove('show');
+    document.getElementById('analyzeBtn').disabled = false;
+    renderAIResult(result);
+
+  } catch(err) {
+    clearInterval(stepIv);
+    document.getElementById('loadingCard').classList.remove('show');
+    document.getElementById('analyzeBtn').disabled = false;
+    // Show friendly error in UI
+    const errMsg = err.message || 'Unknown error';
+    const isNetwork = errMsg.includes('fetch') || errMsg.includes('Network') || errMsg.includes('Failed');
+    const helpText = isNetwork
+      ? '📱 Phone pe yeh file browser se open karein: Chrome ya Firefox mein file:// ya Downloads se.\n\nYa file ko kisi hosting pe upload karein (GitHub Pages, Netlify).'
+      : errMsg;
+    document.getElementById('aiResult').classList.add('show');
+    document.getElementById('sigTop').className = 'sig-top wait';
+    document.getElementById('sigAction').className = 'sig-action wait';
+    document.getElementById('sigAction').textContent = 'ERROR';
+    document.getElementById('sigOptionText').textContent = isNetwork ? 'Network/CORS Error — Neeche solution dekhen' : 'API Error';
+    document.getElementById('sigReason').innerHTML = `
+      <div style="background:rgba(255,69,96,.08);border:1px solid rgba(255,69,96,.25);border-radius:8px;padding:12px;font-size:12px;line-height:1.7;color:#fca5a5;">
+        <strong style="color:#ff4560;display:block;margin-bottom:6px;">⚠️ ${isNetwork ? 'CORS / Network Block' : 'API Error'}</strong>
+        ${isNetwork ? `Android phone pe HTML file directly open karne se API calls block hoti hain.<br><br>
+        <strong style="color:#fbbf24;">✅ Solution:</strong><br>
+        1. Yeh file <strong>Chrome browser</strong> mein open karein (Downloads app se)<br>
+        2. Ya <strong>claudeai.com</strong> pe jake isko run karein<br>
+        3. Ya WiFi se connected rahein aur dobara try karein<br><br>
+        <span style="color:var(--muted);font-size:10px;">Error: ${errMsg}</span>` : helpText}
+      </div>`;
+    console.error(err);
+  }
+}
+
+
+// ============================================================
+// RENDER AI RESULT
+// ============================================================
+function renderAIResult(r) {
+  const sc = r.signal === 'BUY' ? 'buy' : r.signal === 'SELL' ? 'sell' : 'wait';
+  const sigColor = r.signal === 'BUY' ? '#00e5a0' : r.signal === 'SELL' ? '#ff4560' : '#f59e0b';
+  const optLabel = r.option_type === 'CALL' ? '📈 CALL (CE) lo' : r.option_type === 'PUT' ? '📉 PUT (PE) lo' : '⏳ Abhi wait karo';
+
+  // Signal top
+  document.getElementById('sigTop').className = 'sig-top ' + sc;
+  document.getElementById('sigAction').className = 'sig-action ' + sc;
+  document.getElementById('sigAction').textContent = r.signal + (r.option_type && r.option_type !== 'WAIT' ? ' ' + r.option_type : '');
+  document.getElementById('sigOptionText').textContent = r.option_recommendation || optLabel;
+
+  // Confidence ring
+  const circ = 125.6;
+  const offset = circ - (circ * (r.confidence || 0) / 100);
+  const arc = document.getElementById('confArc');
+  arc.style.strokeDashoffset = offset;
+  arc.style.stroke = sigColor;
+  document.getElementById('confNum').textContent = (r.confidence || 0) + '%';
+  document.getElementById('confNum').style.color = sigColor;
+
+  // Chart Reading box — show what AI actually read from chart
+  const cr = r.chart_reading || {};
+  const crHtml = `
+    <div style="background:var(--s3);border-radius:8px;padding:10px;margin-bottom:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+      ${[
+        ['LTP',    cr.current_price > 0 ? '₹'+cr.current_price : '—'],
+        ['EMA Fast', cr.ema_fast > 0 ? '₹'+cr.ema_fast : '—'],
+        ['EMA Slow', cr.ema_slow > 0 ? '₹'+cr.ema_slow : '—'],
+        ['Day High', cr.day_high > 0 ? '₹'+cr.day_high : '—'],
+        ['Day Low',  cr.day_low > 0 ? '₹'+cr.day_low : '—'],
+        ['Volume',   cr.volume_trend || '—'],
+      ].map(([l,v]) => `<div style="text-align:center"><div style="font-size:9px;color:var(--muted);margin-bottom:3px;letter-spacing:.5px">${l}</div><div style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--text)">${v}</div></div>`).join('')}
+    </div>`;
+
+  // Reasoning
+  document.getElementById('sigReason').innerHTML = crHtml + (r.reasoning || '');
+
+  // Pattern chips
+  const chips = r.patterns_detected || [];
+  document.getElementById('patChips').innerHTML = chips.length
+    ? chips.map(p => `<span class="pc ${r.signal==='BUY'?'pc-bull':r.signal==='SELL'?'pc-bear':'pc-neut'}">${p}</span>`).join('')
+    : '<span class="pc pc-neut">Koi specific pattern nahi mila</span>';
+
+  // Levels
+  document.getElementById('levelsGrid').innerHTML = `
+    <div class="lbox"><div class="lbox-label">ENTRY</div><div class="lbox-val" style="color:#38bdf8">₹${(r.entry_price||0).toFixed(2)}</div></div>
+    <div class="lbox"><div class="lbox-label">TARGET 1</div><div class="lbox-val g">₹${(r.target1||0).toFixed(2)}</div></div>
+    <div class="lbox"><div class="lbox-label">TARGET 2</div><div class="lbox-val g2">₹${(r.target2||0).toFixed(2)}</div></div>
+    <div class="lbox"><div class="lbox-label">STOP LOSS</div><div class="lbox-val r">₹${(r.stoploss||0).toFixed(2)}</div></div>
+    <div class="lbox"><div class="lbox-label">SUPPORT</div><div class="lbox-val g">₹${(r.support_level||0).toFixed(2)}</div></div>
+    <div class="lbox"><div class="lbox-label">RESISTANCE</div><div class="lbox-val r">₹${(r.resistance_level||0).toFixed(2)}</div></div>`;
+
+  // Mood
+  const tC = r.trend==='BULLISH'?'#00e5a0':r.trend==='BEARISH'?'#ff4560':'#f59e0b';
+  const mC = r.momentum==='STRONG'?'#00e5a0':r.momentum==='MODERATE'?'#f59e0b':'#ff4560';
+  document.getElementById('moodRow').innerHTML = `
+    <div class="mood-box"><div class="mood-label">TREND</div><div class="mood-val" style="color:${tC}">${r.trend||'—'}</div></div>
+    <div class="mood-box"><div class="mood-label">MOMENTUM</div><div class="mood-val" style="color:${mC}">${r.momentum||'—'}</div></div>
+    <div class="mood-box"><div class="mood-label">OPTION</div><div class="mood-val" style="color:${sigColor}">${r.option_type||r.signal||'—'}</div></div>`;
+
+  // RR
+  const entry=r.entry_price||0, t1=r.target1||0, sl=r.stoploss||0;
+  const reward=Math.abs(t1-entry), risk=Math.abs(entry-sl);
+  const rr = risk > 0 ? (reward/risk).toFixed(1) : '—';
+  const rrPct = (risk+reward)>0 ? Math.min(Math.round(risk/(risk+reward)*100),100) : 50;
+  const rrC = rrPct<35?'#00e5a0':rrPct<55?'#f59e0b':'#ff4560';
+  document.getElementById('rrBar').style.cssText=`width:${rrPct}%;background:linear-gradient(90deg,${rrC},${rrC}88)`;
+  document.getElementById('rrStats').innerHTML=`<span>Risk: ₹${risk.toFixed(2)}</span><span>R:R = 1:${rr}</span><span>Reward: ₹${reward.toFixed(2)}</span>`;
+
+  document.getElementById('aiResult').classList.add('show');
+
+  // Auto-fill tab 3
+  if (r.entry_price) document.getElementById('q_entry').value = r.entry_price;
+  if (r.stoploss)    document.getElementById('q_sl').value    = r.stoploss;
+  if (r.target1)     document.getElementById('q_t1').value    = r.target1;
+  if (r.target2)     document.getElementById('q_t2').value    = r.target2;
+
+  // Render strike card
+  renderStrikeCard(r);
+
+  renderPatterns(r);
+  document.getElementById('patDot').classList.add('on');
+  document.getElementById('manualNotice').style.display = 'none';
+  const ap = document.getElementById('autoPatResults');
+  ap.style.display = 'flex'; ap.style.flexDirection = 'column'; ap.style.gap = '10px';
+
+  setTimeout(() => document.getElementById('sigTop').scrollIntoView({behavior:'smooth',block:'start'}), 100);
+}
+
+// ============================================================
+// RENDER STRIKE RECOMMENDATION CARD
+// ============================================================
+function renderStrikeCard(r) {
+  if (r.signal === 'WAIT' || !r.option_type || r.option_type === 'WAIT') {
+    document.getElementById('strikeCard').style.display = 'none';
+    return;
+  }
+
+  const isCall = r.option_type === 'CALL';
+  const cfg = getIndexConfig();
+  const spotInput = +document.getElementById('spotPrice').value;
+  const index = document.getElementById('indexName').value;
+  const shortIdx = index === 'NIFTY 50' ? 'NIFTY' : index === 'BANK NIFTY' ? 'BANKNIFTY' :
+                   index === 'SENSEX' ? 'SENSEX' : index === 'FINNIFTY' ? 'FINNIFTY' : index.split(' ')[0];
+  const expiryLabel = selectedExpiry ? selectedExpiry.label : '—';
+  const daysToExpiry = getDaysToExpiry();
+
+  // Use AI's recommended strike if available, else compute from spot
+  let recStrike = r.recommended_strike || 0;
+  let atmStrike  = r.atm_strike || 0;
+  let itmStrike  = r.itm_strike || 0;
+  let otmStrike  = r.otm_strike || 0;
+  const strikeType = r.strike_type || 'ATM';
+
+  // Fallback: compute from spot if AI didn't give strikes
+  const spot = spotInput > 0 ? spotInput : (r.chart_reading?.current_price || 0);
+  if (spot > 0 && atmStrike === 0) {
+    atmStrike = getATMStrike(spot, cfg.step);
+    if (isCall) {
+      itmStrike = atmStrike - cfg.step;
+      otmStrike = atmStrike + cfg.step;
+    } else {
+      itmStrike = atmStrike + cfg.step;
+      otmStrike = atmStrike - cfg.step;
+    }
+  }
+  if (recStrike === 0) recStrike = atmStrike;
+
+  // Premium estimates
+  const premRec = r.option_entry_premium > 0
+    ? `₹${r.option_entry_premium}`
+    : (spot > 0 ? estimatePremium(spot, recStrike, isCall, daysToExpiry, cfg) : '—');
+  const premATM = spot > 0 ? estimatePremium(spot, atmStrike, isCall, daysToExpiry, cfg) : '—';
+  const premITM = spot > 0 ? estimatePremium(spot, itmStrike, isCall, daysToExpiry, cfg) : '—';
+  const premOTM = spot > 0 ? estimatePremium(spot, otmStrike, isCall, daysToExpiry, cfg) : '—';
+
+  // Option P&L per lot
+  const entPrem  = r.option_entry_premium || 0;
+  const targPrem = r.option_target_premium || 0;
+  const slPrem   = r.option_sl_premium || 0;
+  const riskPerLot   = entPrem && slPrem   ? '₹' + ((entPrem - slPrem) * cfg.lot).toFixed(0) : '—';
+  const rewardPerLot = entPrem && targPrem ? '₹' + ((targPrem - entPrem) * cfg.lot).toFixed(0) : '—';
+
+  const strikeName = recStrike > 0 ? `${shortIdx} ${recStrike} ${isCall ? 'CE' : 'PE'}` : '—';
+  const cls = isCall ? 'call' : 'put';
+  const badgeClass = strikeType === 'ITM' ? 'tag-itm' : strikeType === 'OTM' ? 'tag-otm' : 'tag-atm';
+
+  // Update card
+  document.getElementById('strikeCard').style.display = 'block';
+  document.getElementById('strikeBadge').textContent = strikeType;
+  document.getElementById('strikeBadge').className = 'strike-hdr-badge ' + badgeClass;
+  document.getElementById('strikeNameMain').textContent = strikeName;
+  document.getElementById('strikeNameMain').className = 'strike-name ' + cls;
+  document.getElementById('strikeSubMain').textContent = r.strike_reasoning || (isCall ? 'Bullish setup ke liye best CE strike' : 'Bearish setup ke liye best PE strike');
+  document.getElementById('strikePremium').textContent = premRec;
+  document.getElementById('strikeExpiry').textContent = 'Expiry: ' + expiryLabel;
+  document.getElementById('sEntry').textContent   = entPrem  > 0 ? '₹' + entPrem  : premRec;
+  document.getElementById('sTarget').textContent  = targPrem > 0 ? '₹' + targPrem : '—';
+  document.getElementById('sSL').textContent      = slPrem   > 0 ? '₹' + slPrem   : '—';
+  document.getElementById('sSpotEntry').textContent = spot > 0 ? '₹' + spot.toFixed(0) : (r.entry_price > 0 ? '₹' + r.entry_price : '—');
+  document.getElementById('sRiskLot').textContent   = riskPerLot;
+  document.getElementById('sRewardLot').textContent = rewardPerLot;
+
+  // Alternate strikes
+  const alts = [];
+  if (atmStrike > 0) alts.push({ label: 'ATM', strike: atmStrike, prem: premATM, tag: 'tag-atm', tagLabel: 'ATM' });
+  if (itmStrike > 0) alts.push({ label: 'ITM (Safe)', strike: itmStrike, prem: premITM, tag: 'tag-itm', tagLabel: 'ITM' });
+  if (otmStrike > 0) alts.push({ label: 'OTM (Aggressive)', strike: otmStrike, prem: premOTM, tag: 'tag-otm', tagLabel: 'OTM' });
+
+  document.getElementById('strikeAlts').innerHTML = alts.map(a => `
+    <div class="alt-row">
+      <div>
+        <div class="alt-label">${a.label}</div>
+        <div class="alt-strike ${cls}">${shortIdx} ${a.strike} ${isCall ? 'CE' : 'PE'}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="alt-premium">~${a.prem}</div>
+        <div class="alt-tag ${a.tag}">${a.tagLabel}</div>
+      </div>
+    </div>`).join('');
+
+  const tip = isCall
+    ? `💡 ATM CE = safest choice for intraday. ITM CE mein risk kam hota hai par premium zyada. OTM CE = zyada return par hit hone ki probability kam.`
+    : `💡 ATM PE = safest choice for intraday. ITM PE mein risk kam hota hai par premium zyada. OTM PE = zyada return par hit hone ki probability kam.`;
+  document.getElementById('strikeTip').textContent = tip;
+}
+
+
+// ============================================================
+// RENDER PATTERN CARDS (Tab 2) from AI result
+// ============================================================
+function renderPatterns(r) {
+  const pats = [
+    {
+      id: 'hs', name: 'Head & Shoulders',
+      sig: r.hs_signal || 'NOT ACTIVE',
+      note: r.hs_note || 'Pattern data nahi mila',
+      icon: r.hs_signal === 'BEARISH' ? '📉' : r.hs_signal === 'FORMING' ? '⏳' : '〰️',
+      bc: r.hs_signal === 'BEARISH' ? 'br' : r.hs_signal === 'FORMING' ? 'bn' : 'bw',
+      conf: r.hs_signal === 'BEARISH' ? 78 : r.hs_signal === 'FORMING' ? 40 : 10,
+      color: r.hs_signal === 'BEARISH' ? '#ff4560' : '#f59e0b',
+      rows: [
+        { i: '📊', t: 'Left Shoulder → Head (Highest Point) → Right Shoulder' },
+        { i: r.hs_signal !== 'NOT ACTIVE' ? '✅' : '❌', t: r.hs_note || '—' },
+        { i: '💡', t: 'H&S = Strong bearish reversal. Neckline break pe sell entry lo.' }
+      ],
+      levels: r.hs_signal !== 'NOT ACTIVE' ? [
+        { l: 'NECKLINE', v: (r.support_level||0).toFixed(2), c: 'r' },
+        { l: 'TARGET', v: ((r.stoploss||0) * 0.95).toFixed(2), c: 'r' },
+        { l: 'STOP', v: (r.resistance_level||0).toFixed(2), c: 'r' }
+      ] : null
+    },
+    {
+      id: 'dt', name: 'Double Top / Bottom',
+      sig: r.dt_signal || 'NOT ACTIVE',
+      note: r.dt_note || '—',
+      icon: r.dt_signal === 'DOUBLE TOP' ? '🔻' : r.dt_signal === 'DOUBLE BOTTOM' ? '🔺' : '〰️',
+      bc: r.dt_signal === 'DOUBLE TOP' ? 'br' : r.dt_signal === 'DOUBLE BOTTOM' ? 'bb' : 'bw',
+      conf: r.dt_signal !== 'NOT ACTIVE' ? 70 : 8,
+      color: r.dt_signal === 'DOUBLE TOP' ? '#ff4560' : r.dt_signal === 'DOUBLE BOTTOM' ? '#00e5a0' : '#f59e0b',
+      rows: [
+        { i: r.dt_signal !== 'NOT ACTIVE' ? '✅' : '〰️', t: r.dt_note || 'Pattern nahi bana' },
+        { i: '💡', t: 'Double Top = dono peaks similar → Neckline break = SELL. Double Bottom = dono lows similar → Bounce = BUY.' }
+      ],
+      levels: null
+    },
+    {
+      id: 'tri', name: 'Triangle Pattern',
+      sig: r.tri_signal || 'NOT ACTIVE',
+      note: r.tri_note || '—',
+      icon: r.tri_signal !== 'NOT ACTIVE' ? '🔺' : '〰️',
+      bc: r.tri_signal === 'ASCENDING' ? 'bb' : r.tri_signal === 'DESCENDING' ? 'br' : r.tri_signal === 'SYMMETRICAL' ? 'bn' : 'bw',
+      conf: r.tri_signal !== 'NOT ACTIVE' ? 65 : 8,
+      color: r.tri_signal === 'ASCENDING' ? '#00e5a0' : r.tri_signal === 'DESCENDING' ? '#ff4560' : '#f59e0b',
+      rows: [
+        { i: r.tri_signal !== 'NOT ACTIVE' ? '✅' : '〰️', t: r.tri_note || 'Triangle nahi dikh raha' },
+        { i: '💡', t: 'Ascending = Flat resistance + rising lows (Bullish). Descending = flat support + falling highs (Bearish). Symmetrical = Both converging.' }
+      ],
+      levels: null
+    },
+    {
+      id: 'flag', name: 'Flag / Pennant',
+      sig: r.flag_signal || 'NOT ACTIVE',
+      note: r.flag_note || '—',
+      icon: r.flag_signal === 'BULL FLAG' ? '🚩' : r.flag_signal === 'BEAR FLAG' ? '📛' : '〰️',
+      bc: r.flag_signal === 'BULL FLAG' ? 'bb' : r.flag_signal === 'BEAR FLAG' ? 'br' : 'bw',
+      conf: r.flag_signal !== 'NOT ACTIVE' ? 68 : 8,
+      color: r.flag_signal === 'BULL FLAG' ? '#00e5a0' : r.flag_signal === 'BEAR FLAG' ? '#ff4560' : '#f59e0b',
+      rows: [
+        { i: r.flag_signal !== 'NOT ACTIVE' ? '✅' : '〰️', t: r.flag_note || 'Flag pattern nahi mila' },
+        { i: '💡', t: 'Bull Flag = Strong up move + tight pullback = Bullish continuation. Bear Flag = Strong down + small bounce = Bearish.' }
+      ],
+      levels: null
+    },
+    {
+      id: 'cup', name: 'Cup & Handle',
+      sig: r.cup_signal || 'NOT ACTIVE',
+      note: r.cup_note || '—',
+      icon: r.cup_signal === 'BREAKOUT' ? '🚀' : r.cup_signal === 'FORMING' ? '🍵' : '〰️',
+      bc: r.cup_signal === 'BREAKOUT' ? 'bb' : r.cup_signal === 'FORMING' ? 'bn' : 'bw',
+      conf: r.cup_signal === 'BREAKOUT' ? 82 : r.cup_signal === 'FORMING' ? 48 : 8,
+      color: r.cup_signal !== 'NOT ACTIVE' ? '#00e5a0' : '#f59e0b',
+      rows: [
+        { i: r.cup_signal !== 'NOT ACTIVE' ? '✅' : '〰️', t: r.cup_note || 'Cup & Handle nahi mila' },
+        { i: '💡', t: 'Cup & Handle = Bullish pattern. U-shape cup form hone ke baad handle banta hai, phir breakout hota hai.' }
+      ],
+      levels: r.cup_signal === 'BREAKOUT' ? [
+        { l: 'ENTRY', v: (r.entry_price||0).toFixed(2), c: 'g' },
+        { l: 'TARGET', v: (r.target1||0).toFixed(2), c: 'g' },
+        { l: 'STOP', v: (r.stoploss||0).toFixed(2), c: 'r' }
+      ] : null
+    }
+  ];
+
+  pats.forEach(p => {
+    document.getElementById('pi-' + p.id).textContent = p.icon;
+    document.getElementById('ps-' + p.id).textContent = p.note;
+    const badge = document.getElementById('pb-' + p.id);
+    badge.textContent = p.sig; badge.className = 'ph-badge ' + p.bc;
+
+    let html = '<div class="prows">' + p.rows.map(r => `<div class="pr"><span class="pr-i">${r.i}</span><span>${r.t}</span></div>`).join('') + '</div>';
+    if (p.levels) {
+      html += '<div class="plvl">' + p.levels.map(l => `<div class="pb"><div class="pb-l">${l.l}</div><div class="pb-v ${l.c}">₹${l.v}</div></div>`).join('') + '</div>';
+    }
+    html += `<div class="cbar-bg"><div class="cbar" style="width:${p.conf}%;background:${p.color};"></div></div><div class="clabel">Confidence: ${p.conf}%</div>`;
+    document.getElementById('pd-' + p.id).innerHTML = html;
+  });
+
+  // Summary
+  const active = pats.filter(p => p.sig !== 'NOT ACTIVE').length;
+  const bull = pats.filter(p => /BULL|BREAKOUT|BOTTOM|ASCENDING/.test(p.sig)).length;
+  const bear = pats.filter(p => /BEAR|TOP|DESCENDING/.test(p.sig)).length;
+  document.getElementById('sumTitle').textContent = `${active}/5 Patterns Active`;
+  document.getElementById('sumSub').textContent = `${bull} Bullish • ${bear} Bearish • ${active - bull - bear} Neutral/Forming`;
+
+  // Auto open highest confidence
+  const best = pats.sort((a, b) => b.conf - a.conf)[0];
+  if (best.conf > 30) setTimeout(() => toggleP(best.id), 400);
+}
+
+function toggleP(id) {
+  const body = document.getElementById('pd-' + id);
+  const arr  = document.getElementById('pa-' + id);
+  const open = body.classList.contains('open');
+  document.querySelectorAll('.pat-body').forEach(b => b.classList.remove('open'));
+  document.querySelectorAll('.ph-arr').forEach(a => a.classList.remove('open'));
+  if (!open) { body.classList.add('open'); arr.classList.add('open'); }
+}
+
+// ============================================================
+// POSITION SIZE
+// ============================================================
+function calcQty() {
+  const cap   = +document.getElementById('capital').value;
+  const rpct  = +document.getElementById('riskPct').value;
+  const lot   = +document.getElementById('lotSize').value || 75;
+  const entry = +document.getElementById('q_entry').value;
+  const sl    = +document.getElementById('q_sl').value;
+  const t1    = +document.getElementById('q_t1').value || entry * 1.12;
+  const t2    = +document.getElementById('q_t2').value || entry * 1.22;
+  if (!cap || !rpct || !entry || !sl) { alert('Capital, Risk%, Entry aur SL fill karein'); return; }
+  if (sl >= entry) { alert('Stop Loss, Entry se kam honi chahiye'); return; }
+
+  const maxR = cap * rpct / 100;
+  const rpu = entry - sl, rpl = rpu * lot;
+  const lots = Math.max(1, Math.floor(maxR / rpl));
+  const units = lots * lot;
+  const capUsed = entry * units, aRisk = rpu * units;
+  const t1p = (t1 - entry) * units, t2p = (t2 - entry) * units;
+  const rr = ((t1 - entry) / rpu).toFixed(1);
+  const cpct = (capUsed / cap * 100).toFixed(1);
+
+  document.getElementById('qtyLots').textContent = lots;
+  document.getElementById('qtyLotLabel').textContent = `LOT${lots > 1 ? 'S' : ''} — (${units.toLocaleString()} units)`;
+  document.getElementById('qMaxRisk').textContent  = '₹' + aRisk.toFixed(0);
+  document.getElementById('qCapUsed').textContent  = '₹' + capUsed.toFixed(0);
+  document.getElementById('qT1P').textContent = '₹' + t1p.toFixed(0);
+  document.getElementById('qT2P').textContent = '₹' + t2p.toFixed(0);
+  document.getElementById('qRR').textContent  = '1 : ' + rr;
+  document.getElementById('qCapPct').textContent = cpct + '%';
+  document.getElementById('qFml').innerHTML =
+    `Risk Budget = ₹${cap} × ${rpct}% = ₹${maxR.toFixed(0)}<br>` +
+    `Risk/Unit = ₹${entry} − ₹${sl} = ₹${rpu.toFixed(2)}<br>` +
+    `Risk/Lot = ₹${rpu.toFixed(2)} × ${lot} = ₹${rpl.toFixed(2)}<br>` +
+    `Lots = ₹${maxR.toFixed(0)} ÷ ₹${rpl.toFixed(2)} = <strong style="color:var(--green)">${lots} lot${lots > 1 ? 's' : ''}</strong>`;
+  rpct > 5 ? document.getElementById('qWarn').classList.add('on') : document.getElementById('qWarn').classList.remove('on');
+  const qr = document.getElementById('qtyResult');
+  qr.style.display = 'flex'; qr.style.flexDirection = 'column'; qr.style.gap = '10px';
+}
+
+// ============================================================
+// INITIALIZE ON LOAD
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  generateExpiryChips();
+  // Set default lot size
+  const cfg = getIndexConfig();
+  document.getElementById('lotSize').value = cfg.lot;
+});
+</script>
+</body>
+</html>
